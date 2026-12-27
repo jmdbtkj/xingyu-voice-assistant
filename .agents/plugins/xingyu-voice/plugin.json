@@ -1,0 +1,11 @@
+{
+  "name": "xingyu-voice",
+  "displayName": "星语离线语音助手",
+  "version": "1.1.0",
+  "description": "将星语离线语音助手（Kokoro 离线语音播报、SenseVoice/Paraformer 增强离线语音听写、Windows 桌面与音乐操控）通过 MCP 无缝接入 Antigravity。",
+  "suggestedPrompts": [
+    "检查星语语音助手当前状态与离线模型是否就绪",
+    "用星语语音助手朗读一段任务完成播报",
+    "通过星语语音助手聆听我接下来的一句语音指令"
+  ]
+}

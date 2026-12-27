@@ -1,0 +1,15 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+build/
+dist/
+release/
+tools/
+bin/
+models/
+data/
+*.spec
+*.log
+*.part

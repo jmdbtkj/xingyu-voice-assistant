@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "xingyu-voice": {
+      "command": "D:\\程序\\星语语音助手_源码开发版_v1.0.6\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "app.mcp_server"
+      ],
+      "env": {
+        "PYTHONPATH": "D:\\程序\\星语语音助手_源码开发版_v1.0.6",
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    }
+  }
+}
