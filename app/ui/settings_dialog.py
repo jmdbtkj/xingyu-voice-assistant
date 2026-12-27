@@ -39,7 +39,7 @@ from app.engine.llm_client import diagnose_api_tool_calling
 from app.engine.tts import KOKORO_ZH_SPEAKERS
 from app.engine.vad_asr import list_available_asr_models
 from app.tools import ToolRegistry, register_local_tools
-from app.tools.local_tools import scan_installed_apps
+from app.tools.local_tools import scan_installed_apps, split_alias_names
 
 
 class _AppScanThread(QThread):
@@ -479,7 +479,7 @@ class SettingsDialog(QDialog):
 
         intro_row = QHBoxLayout()
         intro = QLabel(
-            "软件名称修改与别称设置：第一列显示软件原有名称（不可修改），双击第二列可编辑自定义的语音别称或简称（多个用逗号隔开）。\n"
+            "软件名称修改与别称设置：第一列显示软件原有名称（不可修改），双击第二列可编辑自定义的语音别称或简称（多个用 / 隔开）。\n"
             "点击右侧「🔍 自动扫描本机软件」可一键扫描本机程序路径并批量导入；设置后直接喊「打开/启动 + 别称」即可毫秒级启动。"
         )
         intro.setWordWrap(True)
@@ -534,13 +534,13 @@ class SettingsDialog(QDialog):
                     (str(v).strip() for v in (self._config.custom_app_aliases or {}).values() if str(v).strip().lower() == tkey),
                     tkey,
                 )
-                self._append_alias_row(orig_name, "，".join(al_list), raw_target)
+                self._append_alias_row(orig_name, "/".join(al_list), raw_target)
         layout.addWidget(self._alias_table, 1)
 
         add_row = QHBoxLayout()
         add_row.setSpacing(6)
         self._alias_key_edit = QLineEdit()
-        self._alias_key_edit.setPlaceholderText("别称/简称（多个逗号隔开），如：写代码，编程")
+        self._alias_key_edit.setPlaceholderText("别称/简称（多个用 / 隔开），如：写代码/编程")
         self._alias_val_edit = QLineEdit()
         self._alias_val_edit.setPlaceholderText("目标软件名或程序路径，如：VSCode 或 D:\\...\\app.exe")
         browse_btn = QPushButton("📁 浏览")
@@ -609,13 +609,8 @@ class SettingsDialog(QDialog):
             if (norm_tgt and cur_tgt == norm_tgt) or (norm_orig and cur_orig == norm_orig):
                 if aliases_text.strip():
                     existing = (a_item.text().strip() if a_item else "")
-                    merged = [
-                        x.strip()
-                        for x in (existing.replace("，", ",").replace("、", ",") + "," + aliases_text.replace("，", ",").replace("、", ",")).split(",")
-                        if x.strip()
-                    ]
-                    dedup = list(dict.fromkeys(merged))
-                    self._alias_table.setItem(r, 1, QTableWidgetItem("，".join(dedup)))
+                    merged = split_alias_names(f"{existing}/{aliases_text}")
+                    self._alias_table.setItem(r, 1, QTableWidgetItem("/".join(merged)))
                 self._alias_table.setItem(r, 2, QTableWidgetItem(target))
                 return
         self._append_alias_row(orig_name, aliases_text, target)
@@ -631,14 +626,13 @@ class SettingsDialog(QDialog):
             self._alias_val_edit.setText(path)
 
     def _on_add_alias_row(self) -> None:
-        raw_aliases = self._alias_key_edit.text().replace("，", ",").replace("、", ",")
-        aliases = [x.strip() for x in raw_aliases.split(",") if x.strip()]
+        aliases = split_alias_names(self._alias_key_edit.text())
         target = self._alias_val_edit.text().strip().strip('"')
         if not target:
             QMessageBox.information(self, "提示", "请先填写或浏览选择「目标软件名或程序路径」。")
             return
         orig_name = self._infer_orig_app_name(target, aliases[0] if aliases else target)
-        self._upsert_alias_row(orig_name, "，".join(aliases), target)
+        self._upsert_alias_row(orig_name, "/".join(aliases), target)
         self._alias_key_edit.clear()
         self._alias_val_edit.clear()
 
@@ -665,10 +659,8 @@ class SettingsDialog(QDialog):
             # 既保留原名映射（可直接按原名启动），也展开第二列所有自定义别称/简称
             if orig:
                 alias_map[orig] = tgt
-            for part in al_raw.replace("，", ",").replace("、", ",").split(","):
-                p = part.strip()
-                if p:
-                    alias_map[p] = tgt
+            for p in split_alias_names(al_raw):
+                alias_map[p] = tgt
         return entries, alias_map
 
     def _build_agent_tab(self) -> QWidget:

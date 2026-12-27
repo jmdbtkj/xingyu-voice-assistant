@@ -20,7 +20,7 @@ from tkinter import filedialog, messagebox, ttk
 
 APP_NAME = "星语语音助手"
 APP_DISPLAY_NAME = "星语离线语音助手"
-APP_VERSION = "1.0"
+APP_VERSION = "1.1"
 APP_PUBLISHER = "XingYu Voice Assistant"
 TARGET_EXE_NAME = "星语语音助手.exe"
 UNINSTALL_REG_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\XingYuVoiceAssistant"

@@ -16,7 +16,7 @@ import httpx
 from app.config import AppConfig
 from app.diagnostics import write_app_log
 from app.engine.llama_server import LlamaServerManager
-from app.tools.local_tools import resolve_custom_app_alias
+from app.tools.local_tools import resolve_custom_app_alias, split_multi_app_names
 from app.tools.registry import ConfirmCallback, ToolRegistry
 from app.tools.web_tools import (
     WebIntentDecision,
@@ -310,6 +310,14 @@ def decide_direct_local_action(user_text: str) -> tuple[str, dict[str, Any]] | N
         canonical = _DIRECT_SAFE_APPS.get(app_key)
         if canonical:
             return ("open_application", {"app_name": canonical})
+        # 2.5) 多软件同时打开（如“打开 N N 和终末地”、“启动微信、QQ和记事本”）
+        multi_parts = split_multi_app_names(raw_app)
+        if len(multi_parts) > 1 and not any(_DIRECT_OPEN_NON_APP_RE.search(p) for p in multi_parts):
+            if (
+                any(resolve_custom_app_alias(p) is not None or p.lower() in _DIRECT_SAFE_APPS for p in multi_parts)
+                or verb in ("打开", "启动", "运行")
+            ):
+                return ("open_application", {"app_name": raw_app})
         # 3) 明确的“启动/运行 XX”或“打开 XX软件/应用”直达本地启动器
         if not _DIRECT_OPEN_NON_APP_RE.search(raw_app):
             stripped_app = re.sub(r"(?:软件|应用|程序)$", "", raw_app).strip()
