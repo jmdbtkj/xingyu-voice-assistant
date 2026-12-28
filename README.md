@@ -1,4 +1,4 @@
-# 星语离线语音助手 v1.0（Windows 全本地桌面版）
+# 星语离线语音助手 （Windows 全本地桌面版）
 
 [中文](#星语离线语音助手-v10windows-全本地桌面版) | [English](#xingyu-offline-voice-assistant-v10-windows-local-desktop)
 
