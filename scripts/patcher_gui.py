@@ -16,7 +16,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 TARGET_EXE_NAME = "星语语音助手.exe"
-PATCH_VERSION = "v1.2 微信/QQ 后台安全唤出版"
+PATCH_VERSION = "v1.3 按应用独立控音版"
 CHANGELOG = (
     "• 本地离线模型切换为千问最轻量【Qwen3-0.6B-Q4_K_M】（仅约 397MB，1GB 显存或纯 CPU 均可极速秒回）\n"
     "• 精简程序代码与依赖：移除已失效的 Gemini 桥接模块、未使用的配置字段与死代码，保留【本地离线模型】与【API 调用】双模式\n"

@@ -179,6 +179,26 @@ _DIRECT_VOL_SET_RE = re.compile(
     r"^(?:把)?(?:电脑|系统)?(?:声音|音量)(?:调到|设为|设置为|调成|放到|开到)\s*(\d{1,3})\s*%?$"
 )
 _DIRECT_VOL_GET_RE = re.compile(r"^(?:查看|看看|现在)?(?:电脑|系统)?(?:声音|音量)(?:是多少|多大)$")
+# 按应用独立调节音量/静音快车道
+_APP_VOL_NAME = r"([A-Za-z0-9\u4e00-\u9fa5·._\- ]{1,16}?)"
+_DIRECT_APP_VOL_SET_RE = re.compile(
+    rf"^(?:把|将)?{_APP_VOL_NAME}(?:的)?(?:声音|音量)(?:调到|设为|设置为|调成|放到|开到)\s*(\d{{1,3}})\s*%?$"
+)
+_DIRECT_APP_VOL_MUTE_RE = re.compile(
+    rf"^(?:(?:把|将)?{_APP_VOL_NAME}(?:的)?(?:(?:声音|音量)?静音|(?:声音|音量)(?:关掉|关闭))|静音{_APP_VOL_NAME}(?:的)?(?:声音|音量)?|(?:关掉|关闭){_APP_VOL_NAME}(?:的)?(?:声音|音量))$"
+)
+_DIRECT_APP_VOL_UNMUTE_RE = re.compile(
+    rf"^(?:(?:把|将)?{_APP_VOL_NAME}(?:的)?(?:声音|音量)?(?:取消静音|解除静音|恢复声音|打开声音)|(?:取消|解除)静音{_APP_VOL_NAME}|(?:取消|解除){_APP_VOL_NAME}(?:的)?静音|(?:恢复|打开){_APP_VOL_NAME}(?:的)?(?:声音|音量))$"
+)
+_DIRECT_APP_VOL_UP_RE = re.compile(
+    rf"^(?:(?:把|将)?{_APP_VOL_NAME}(?:的)?(?:声音|音量)?(?:调大|放大|增大|加大|大一点|高一点|调高|提高|加一点|大声一点)|(?:调大|放大|增大|调高|提高){_APP_VOL_NAME}(?:的)?(?:声音|音量))$"
+)
+_DIRECT_APP_VOL_DOWN_RE = re.compile(
+    rf"^(?:(?:把|将)?{_APP_VOL_NAME}(?:的)?(?:声音|音量)?(?:调小|放小|减小|降低|小一点|低一点|调低|减一点|小声一点)|(?:调小|放小|减小|调低|降低){_APP_VOL_NAME}(?:的)?(?:声音|音量))$"
+)
+_DIRECT_APP_VOL_GET_RE = re.compile(
+    rf"^(?:(?:查看|看看){_APP_VOL_NAME}(?:的)?(?:声音|音量)(?:是多少|多大)?|(?:现在)?{_APP_VOL_NAME}(?:的)?(?:声音|音量)(?:是多少|多大))$"
+)
 _DIRECT_SYS_STATUS_RE = re.compile(
     r"^(?:查看|看看|查一下|检查|现在)?(?:电脑|系统|显卡|显存|gpu|cpu|内存|电量|电池)"
     r"(?:状态|占用|使用率|温度|还剩多少|是多少|情况|信息)?$",
@@ -273,6 +293,39 @@ def decide_direct_local_action(user_text: str) -> tuple[str, dict[str, Any]] | N
     if m_vol:
         lvl = max(0, min(100, int(m_vol.group(1))))
         return ("control_volume", {"action": "set", "level": lvl})
+
+    # 按应用独立音量/静音快车道（如“把QQ音乐音量调到30”、“把浏览器静音”、“调小终末地的声音”）
+    m_av_set = _DIRECT_APP_VOL_SET_RE.fullmatch(cleaned)
+    if m_av_set:
+        app_n = m_av_set.group(1).strip()
+        lvl = max(0, min(100, int(m_av_set.group(2))))
+        if app_n and app_n not in ("电脑", "系统"):
+            return ("control_volume", {"action": "set", "level": lvl, "app_name": app_n})
+    m_av_unmute = _DIRECT_APP_VOL_UNMUTE_RE.fullmatch(cleaned)
+    if m_av_unmute:
+        app_n = (m_av_unmute.group(1) or m_av_unmute.group(2) or m_av_unmute.group(3) or m_av_unmute.group(4) or "").strip()
+        if app_n and app_n not in ("电脑", "系统"):
+            return ("control_volume", {"action": "unmute", "app_name": app_n})
+    m_av_mute = _DIRECT_APP_VOL_MUTE_RE.fullmatch(cleaned)
+    if m_av_mute:
+        app_n = (m_av_mute.group(1) or m_av_mute.group(2) or m_av_mute.group(3) or "").strip()
+        if app_n and app_n not in ("电脑", "系统"):
+            return ("control_volume", {"action": "mute", "app_name": app_n})
+    m_av_up = _DIRECT_APP_VOL_UP_RE.fullmatch(cleaned)
+    if m_av_up:
+        app_n = (m_av_up.group(1) or m_av_up.group(2) or "").strip()
+        if app_n and app_n not in ("电脑", "系统"):
+            return ("control_volume", {"action": "up", "app_name": app_n})
+    m_av_down = _DIRECT_APP_VOL_DOWN_RE.fullmatch(cleaned)
+    if m_av_down:
+        app_n = (m_av_down.group(1) or m_av_down.group(2) or "").strip()
+        if app_n and app_n not in ("电脑", "系统"):
+            return ("control_volume", {"action": "down", "app_name": app_n})
+    m_av_get = _DIRECT_APP_VOL_GET_RE.fullmatch(cleaned)
+    if m_av_get:
+        app_n = (m_av_get.group(1) or m_av_get.group(2) or "").strip()
+        if app_n and app_n not in ("电脑", "系统"):
+            return ("control_volume", {"action": "get", "app_name": app_n})
     if _DIRECT_SYS_STATUS_RE.fullmatch(cleaned):
         return ("get_system_status", {})
 
